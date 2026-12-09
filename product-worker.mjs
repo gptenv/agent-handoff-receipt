@@ -80,6 +80,7 @@ export function createProductWorker({ operationId, name, path, description, pric
   }
 
   app.get('/', c => {
+    c.header('Cache-Control', 'no-store');
     const origin = new URL(c.req.url).origin;
     const paymentsAvailable = /^0x[a-f0-9]{40}$/i.test(c.env?.PAY_TO ?? '');
     const command = [
@@ -117,6 +118,7 @@ export function createProductWorker({ operationId, name, path, description, pric
 </html>`);
   });
   app.get('/llms.txt', c => {
+    c.header('Cache-Control', 'no-store');
     const origin = new URL(c.req.url).origin;
     const paymentsAvailable = /^0x[a-f0-9]{40}$/i.test(c.env?.PAY_TO ?? '');
     return c.text(`# ${name}
@@ -137,8 +139,8 @@ ${paymentsAvailable ? `Each successful comparison costs ${price} USDC on Base (e
 Support: jeremy@jeremycarter.ca
 `);
   });
-  app.get('/example', c => c.json({ request: example, result: exampleResult }));
-  app.get('/health', c => c.json({ status: 'ok' }));
+  app.get('/example', c => { c.header('Cache-Control', 'no-store'); return c.json({ request: example, result: exampleResult }); });
+  app.get('/health', c => { c.header('Cache-Control', 'no-store'); return c.json({ status: 'ok' }); });
   app.get('/.well-known/agent.json', c => {
     c.header('Cache-Control', 'no-store');
     const recipient = c.env?.PAY_TO;
@@ -159,6 +161,7 @@ Support: jeremy@jeremycarter.ca
     });
   });
   app.get('/.well-known/x402', async c => {
+    c.header('Cache-Control', 'no-store');
     const recipient = c.env?.PAY_TO;
     if (!/^0x[a-f0-9]{40}$/i.test(recipient ?? '')) {
       return c.json({ x402Version: 2, name, status: 'temporarily_unavailable', resources: [] });
@@ -171,6 +174,7 @@ Support: jeremy@jeremycarter.ca
     return c.json({ x402Version: 2, name, resources: [resource] });
   });
   app.get('/openapi.json', c => {
+    c.header('Cache-Control', 'no-store');
     const recipient = c.env?.PAY_TO;
     if (!/^0x[a-f0-9]{40}$/i.test(recipient ?? '')) {
       return c.json({ openapi: '3.1.0', info: { title: name, version: '1.0.0',
