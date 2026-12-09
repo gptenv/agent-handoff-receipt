@@ -5,7 +5,9 @@ Body-blind signed receipts for agent message handoff states.
 **Paid endpoint:** `POST /v1/receipt` — 0.04 USDC on Base through x402.
 **Free example:** `GET /example` · **Health:** `GET /health` · **OpenAPI:** `GET /openapi.json` · **x402 discovery:** `GET /.well-known/x402`
 
-Submit SHA-256 hashes and a state to produce a signed, hash-linked receipt. The signature proves what this service recorded, not that the underlying delivery occurred.
+Submit SHA-256 hashes and a state to produce a signed, hash-linked receipt. The signature proves what this service recorded, not that the underlying delivery occurred. It does not authenticate the identity of the sender or recipient.
+
+The Worker signs receipts with the `RECEIPT_SIGNING_KEY` secret (base64-encoded PKCS#8 Ed25519 private key). The matching raw Ed25519 public key is available at `GET /.well-known/receipt-key`. Keep the private key out of source control; update the public key configuration when rotating it.
 
 ## Try the free example
 
