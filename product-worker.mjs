@@ -159,17 +159,24 @@ Support: jeremy@jeremycarter.ca
     });
   });
   app.get('/.well-known/x402', async c => {
+    const recipient = c.env?.PAY_TO;
+    if (!/^0x[a-f0-9]{40}$/i.test(recipient ?? '')) {
+      return c.json({ x402Version: 2, name, status: 'temporarily_unavailable', resources: [] });
+    }
+    const terms = await paymentScheme.parsePrice(`$${price}`, network);
     const resource = { url: new URL(path, c.req.url).href, method: 'POST', description,
       network, price_usdc: price, example_url: new URL('/example', c.req.url).href,
-      probe_body: example };
-    const recipient = c.env?.PAY_TO;
-    if (/^0x[a-f0-9]{40}$/i.test(recipient ?? '')) {
-      const terms = await paymentScheme.parsePrice(`$${price}`, network);
-      resource.accepts = [{ scheme: 'exact', network, payTo: recipient, ...terms }];
-    }
+      probe_body: example,
+      accepts: [{ scheme: 'exact', network, payTo: recipient, ...terms }] };
     return c.json({ x402Version: 2, name, resources: [resource] });
   });
-  app.get('/openapi.json', c => c.json({
+  app.get('/openapi.json', c => {
+    const recipient = c.env?.PAY_TO;
+    if (!/^0x[a-f0-9]{40}$/i.test(recipient ?? '')) {
+      return c.json({ openapi: '3.1.0', info: { title: name, version: '1.0.0',
+        description: 'Paid endpoint temporarily unavailable pending safe payout configuration.' }, paths: {} });
+    }
+    return c.json({
     openapi: '3.1.0',
     info: {
       title: name, version: '1.0.0', description,
@@ -185,7 +192,8 @@ Support: jeremy@jeremycarter.ca
       'application/json': { schema: { $ref: '#/components/schemas/ComparisonResult' }, example: exampleResult },
     } }, 400: { description: 'Invalid input' },
       402: { description: `Requires an x402 exact payment of ${price} USDC on Base` } } } } },
-  }));
+    });
+  });
 
   app.get(path, c => {
     const headers = {
