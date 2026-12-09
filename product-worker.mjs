@@ -81,6 +81,7 @@ export function createProductWorker({ operationId, name, path, description, pric
 
   app.get('/', c => {
     const origin = new URL(c.req.url).origin;
+    const paymentsAvailable = /^0x[a-f0-9]{40}$/i.test(c.env?.PAY_TO ?? '');
     const command = [
       `curl -fsS ${shellQuote(origin + '/example')} | jq -ec '.request // empty' > request.json`,
       `test -s request.json && npx agentcash@0.17.1 fetch ${shellQuote(origin + path)}` +
@@ -100,16 +101,15 @@ export function createProductWorker({ operationId, name, path, description, pric
 <main>
   <h1>${escapeHTML(name)}</h1>
   <p>${escapeHTML(description)}</p>
-  <p>One comparison costs ${escapeHTML(price)} USDC on Base. ${escapeHTML(privacy)}</p>
+  ${paymentsAvailable ? `<p>One comparison costs ${escapeHTML(price)} USDC on Base. ${escapeHTML(privacy)}</p>` : '<p>Paid requests are temporarily unavailable (HTTP 503) while a safe payout address is configured.</p>'}
   <h2>Free worked example</h2>
   <details><summary>Example request</summary><pre>${escapeHTML(JSON.stringify(example, null, 2))}</pre></details>
   <details open><summary>Example result</summary><pre>${escapeHTML(JSON.stringify(exampleResult, null, 2))}</pre></details>
   <p><a href="/example">View example JSON</a> · <a href="/openapi.json">API specification</a></p>
-  <h2>Run a paid comparison</h2>
+  ${paymentsAvailable ? '<h2>Run a paid comparison</h2>' : '<h2>Paid route unavailable</h2>'}
   ${verificationReceipt ? `<p>Lumière PayCheck verified paid delivery on Base. <a href="${escapeHTML(verificationReceipt)}">View the signed test receipt</a>.</p>` : ''}
   <p><a href="${checkoutUrl}">Review the free request example</a> · <a href="${buyerGuide}">Use the command-line buyer</a></p>
-  <p>Use an x402 V2 client funded with USDC on Base. This AgentCash example uses curl and jq to download the sample request. Running the second command can charge ${escapeHTML(price)} USDC. To compare your own data, edit request.json before running it.</p>
-  <pre><code>${escapeHTML(command)}</code></pre>
+  ${paymentsAvailable ? `<p>Use an x402 V2 client funded with USDC on Base. This AgentCash example uses curl and jq to download the sample request. Running the second command can charge ${escapeHTML(price)} USDC. To compare your own data, edit request.json before running it.</p><pre><code>${escapeHTML(command)}</code></pre>` : '<p>Do not send payment. The paid route is disabled until the configured recipient is confirmed safe.</p>'}
   ${guides.map(item => `<p><a href="${escapeHTML(item.href)}">${escapeHTML(item.label)}</a></p>`).join('\n  ')}
   ${review ? `<p><a href="${escapeHTML(review.href)}">${escapeHTML(review.label)}</a></p>` : ''}
   <p><a href="https://github.com/Merit-Systems/agentcash-skills/blob/master/skills/agentcash/SKILL.md">AgentCash instructions</a> · <a href="mailto:jeremy@jeremycarter.ca">Support</a></p>
@@ -118,6 +118,7 @@ export function createProductWorker({ operationId, name, path, description, pric
   });
   app.get('/llms.txt', c => {
     const origin = new URL(c.req.url).origin;
+    const paymentsAvailable = /^0x[a-f0-9]{40}$/i.test(c.env?.PAY_TO ?? '');
     return c.text(`# ${name}
 
 > ${description}
@@ -132,8 +133,7 @@ ${guides.map(item => `- [${item.label}](${new URL(item.href, origin).href})\n`).
 ${review ? `- [${review.label}](${new URL(review.href, origin).href})\n` : ''}
 
 Send the example's request object as JSON to POST ${origin}${path}.
-Each successful comparison costs ${price} USDC on Base (eip155:8453) via x402 V2.
-An unsigned request returns a quote with HTTP 402. Use a funded x402 client only with the buyer's authorization.
+${paymentsAvailable ? `Each successful comparison costs ${price} USDC on Base (eip155:8453) via x402 V2.\nAn unsigned request returns a quote with HTTP 402.` : 'Paid endpoint temporarily unavailable; do not send payment.\n'}
 Support: jeremy@jeremycarter.ca
 `);
   });
@@ -220,7 +220,7 @@ Support: jeremy@jeremycarter.ca
 <main>
   <h1>${escapeHTML(name)}</h1>
   <p>${escapeHTML(description)}</p>
-  <p>Send a JSON POST with an x402 client to request a comparison. A comparison costs ${escapeHTML(price)} USDC on Base.</p>
+  ${/^0x[a-f0-9]{40}$/i.test(c.env?.PAY_TO ?? '') ? `<p>Send a JSON POST with an x402 client to request a comparison. A comparison costs ${escapeHTML(price)} USDC on Base.</p>` : '<p>Paid requests are temporarily unavailable (HTTP 503); do not send payment.</p>'}
   <ul>
     <li><a href="/example">View the free example</a></li>
     <li><a href="${checkoutUrl}">Review the free request example</a></li>
